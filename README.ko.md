@@ -11,6 +11,8 @@
 필수 구성 요소
 - `bat`(파일 하이라이트형 페이저)가 `PATH`에 설치되어 있어야 합니다.
    - A cat(1) clone with wings. https://github.com/sharkdp/bat
+- 또는 `vbat.bat`의 `$batCmd`를 설정해도 됩니다.
+   - `$batCmd = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\bat.exe"`
    
 간단 사용법
 - Windows (CMD):
