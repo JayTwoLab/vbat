@@ -12,7 +12,7 @@
 - `bat`(파일 하이라이트형 페이저)가 `PATH`에 설치되어 있어야 합니다.
    - A cat(1) clone with wings. https://github.com/sharkdp/bat
 - `vbat.bat`의 `$batCmd`를 설정해도 됩니다. (윈도우즈)
-   - `$batCmd = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\bat.exe"`
+   - `$batCmd = "C:\Users\j2dol\AppData\Local\Microsoft\WinGet\Packages\sharkdp.bat_Microsoft.Winget.Source_8wekyb3d8bbwe\bat-v0.27.0-x86_64-pc-windows-msvc\bat.exe"`
 - `vbat.sh`의 `BAT_CMD`를 설정해도 됩니다. (리눅스)
    - `BAT_CMD="/opt/custom/bin/bat"`
    
