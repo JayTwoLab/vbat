@@ -6,58 +6,66 @@ endlocal
 goto :eof
 #>
 
-# --- Configure bat.exe path (auto-detect latest version) ---
+# --- Configure bat.exe path ---
+# 수동 경로를 직접 지정하려면 아래에 경로를 입력하고, 자동 탐색을 쓰려면 $null 로 두세요.
+# 예: $batCmd = "C:\Users\j2dol\AppData\Local\Microsoft\WinGet\Packages\sharkdp.bat_Microsoft.Winget.Source_8wekyb3d8bbwe\bat-v0.27.0-x86_64-pc-windows-msvc\bat.exe"
 $batCmd = $null
 
-# 1) Check WinGet Links first
-$wingetLink = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\bat.exe"
-if (Test-Path -LiteralPath $wingetLink) {
-    $batCmd = $wingetLink
-}
+# 수동 경로가 지정된 경우 유효성 검사, 미지정($null)인 경우 자동 탐색 실행
+if (-not [string]::IsNullOrWhiteSpace($batCmd)) {
+    if (-not (Test-Path -LiteralPath $batCmd)) {
+        Write-Host "Error: Specified bat.exe path not found: $batCmd"
+        exit 1
+    }
+} else {
+    # 1) Check WinGet Links first
+    $wingetLink = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\bat.exe"
+    if (Test-Path -LiteralPath $wingetLink) {
+        $batCmd = $wingetLink
+    }
 
-# 2) Search WinGet Packages for sharkdp.bat* and pick the newest bat.exe
-if (-not $batCmd) {
-    $wingetPackagesRoot = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages"
-    if (Test-Path -LiteralPath $wingetPackagesRoot) {
-        $latestBat = Get-ChildItem -Path $wingetPackagesRoot -Filter "sharkdp.bat*" -Directory -ErrorAction SilentlyContinue |
-            ForEach-Object {
-                Get-ChildItem -Path $_.FullName -Filter "bat.exe" -File -ErrorAction SilentlyContinue
-            } |
-            Sort-Object LastWriteTime -Descending |
-            Select-Object -First 1
-        if ($latestBat) {
-            $batCmd = $latestBat.FullName
+    # 2) Search WinGet Packages for sharkdp.bat* and pick the newest bat.exe
+    if (-not $batCmd) {
+        $wingetPackagesRoot = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages"
+        if (Test-Path -LiteralPath $wingetPackagesRoot) {
+            $latestBat = Get-ChildItem -Path $wingetPackagesRoot -Filter "sharkdp.bat*" -Directory -ErrorAction SilentlyContinue |
+                ForEach-Object {
+                    Get-ChildItem -Path $_.FullName -Filter "bat.exe" -File -ErrorAction SilentlyContinue
+                } |
+                Sort-Object LastWriteTime -Descending |
+                Select-Object -First 1
+            if ($latestBat) {
+                $batCmd = $latestBat.FullName
+            }
         }
     }
-}
 
-# 3) Fallback to PATH / where.exe
-if (-not $batCmd) {
-    $cmdObj = Get-Command bat.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $cmdObj) {
-        $cmdObj = Get-Command bat -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    }
-    if ($cmdObj -and $cmdObj.Source) {
-        $batCmd = $cmdObj.Source
-    } else {
-        $whereOut = & where.exe bat 2>$null | Select-Object -First 1
-        if ($whereOut -and (Test-Path -LiteralPath $whereOut.Trim())) {
-            $batCmd = $whereOut.Trim()
+    # 3) Fallback to PATH / where.exe
+    if (-not $batCmd) {
+        $cmdObj = Get-Command bat.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $cmdObj) {
+            $cmdObj = Get-Command bat -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        }
+        if ($cmdObj -and $cmdObj.Source) {
+            $batCmd = $cmdObj.Source
+        } else {
+            $whereOut = & where.exe bat 2>$null | Select-Object -First 1
+            if ($whereOut -and (Test-Path -LiteralPath $whereOut.Trim())) {
+                $batCmd = $whereOut.Trim()
+            }
         }
     }
-}
 
-if (-not $batCmd) {
-    Write-Host "Error: bat.exe를 찾을 수 없습니다. bat가 설치되어 있는지 확인하세요."
-    exit 1
+    if (-not $batCmd) {
+        Write-Host "Error: bat.exe not found. Please verify that bat is installed."
+        exit 1
+    }
 }
 
 # --- Auto-detect file encoding function (UTF-8 vs CP949) ---
 function Get-FileEncodingHelper([string]$path) {
     $bytes = [System.IO.File]::ReadAllBytes($path)
-    if ($bytes.Length -eq 0) {
-        return (New-Object System.Text.UTF8Encoding($false))
-    }
+    if ($bytes.Length -eq 0) { return (New-Object System.Text.UTF8Encoding($false)) }
 
     # 1. Check UTF-8 BOM (EF BB BF)
     if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
@@ -70,11 +78,14 @@ function Get-FileEncodingHelper([string]$path) {
     }
 
     # 3. Validate UTF-8 without BOM (Strict Mode)
+    # Determine byte-by-byte whether multibyte sequences are valid UTF-8
     $utf8Strict = New-Object System.Text.UTF8Encoding($false, $true)
     try {
         [void]$utf8Strict.GetString($bytes)
+        # Treat as UTF-8 if pure ASCII or valid UTF-8
         return (New-Object System.Text.UTF8Encoding($false))
     } catch {
+        # Fallback to CP949 if invalid UTF-8 byte sequence is encountered
         return [System.Text.Encoding]::GetEncoding(949)
     }
 }
@@ -87,13 +98,13 @@ $extraArgs = New-Object System.Collections.Generic.List[string]
 for ($i = 0; $i -lt $args.Length; $i++) {
     $t = "$($args[$i])".Trim()
     if ($t -eq '') { continue }
-
+    
     if ($t -eq '--help' -or $t -eq '-h') {
         Write-Host 'Usage:'
         Write-Host '  vbat [filename/pattern] [--encoding=value] [-e value] [bat options...]'
         exit
     }
-
+    
     if ($t -like '--encoding=*') {
         $encOverride = $t.Substring(11)
     } elseif ($t -eq '--encoding' -or $t -eq '-e') {
@@ -115,7 +126,7 @@ if (-not $filePattern) {
     exit
 }
 
-# Set console and pipeline encoding to UTF-8 without BOM
+# Set console and pipeline encoding to UTF-8 without BOM (essential for PowerShell 5.1)
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $OutputEncoding = $utf8NoBom
 [Console]::OutputEncoding = $utf8NoBom
@@ -129,7 +140,7 @@ if (-not $files) {
     exit
 }
 
-# --- Determine encoding per file and execute bat via UTF-8 byte stream ---
+# --- Determine encoding per file and execute bat ---
 foreach ($f in $files) {
     $filePath = $f.FullName
     $encodingObj = $null
@@ -168,17 +179,16 @@ foreach ($f in $files) {
             }
         }
     } else {
-        # 2) Auto-detect encoding by analyzing file bytes
+        # 2) Auto-detect encoding by analyzing file bytes if no explicit setting is found
         $encodingObj = Get-FileEncodingHelper -path $filePath
     }
 
-    # Decode source file with detected/specified encoding, then re-encode as UTF-8 bytes
+    # Read file with detected/specified encoding, then write raw UTF-8 bytes directly to bat.exe stdin
     $textContent = [System.IO.File]::ReadAllText($filePath, $encodingObj)
     $utf8Bytes = $utf8NoBom.GetBytes($textContent)
 
     $batArgs = @('--file-name', $f.Name) + $extraArgs.ToArray()
 
-    # Start bat.exe and write raw UTF-8 bytes directly to its standard input
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $batCmd
     $psi.Arguments = ($batArgs | ForEach-Object {
