@@ -13,7 +13,7 @@ Requirements
 - `bat` (shorthand pager) must be installed and available on `PATH`.
    - A cat(1) clone with wings. https://github.com/sharkdp/bat
 - You can set `$batCmd` in `vbat.bat`. (Windows)
-   - `$batCmd = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\bat.exe"`
+   - `$batCmd = "C:\Users\j2dol\AppData\Local\Microsoft\WinGet\Packages\sharkdp.bat_Microsoft.Winget.Source_8wekyb3d8bbwe\bat-v0.27.0-x86_64-pc-windows-msvc\bat.exe"`
 - You can set `BAT_CMD` in `vbat.sh`. (Linux)
    - `BAT_CMD="/opt/custom/bin/bat"` 
 
