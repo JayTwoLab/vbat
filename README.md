@@ -12,8 +12,10 @@ Supported entrypoints
 Requirements
 - `bat` (shorthand pager) must be installed and available on `PATH`.
    - A cat(1) clone with wings. https://github.com/sharkdp/bat
-- Or you can set `$batCmd` in `vbat.bat`.
+- You can set `$batCmd` in `vbat.bat`. (Windows)
    - `$batCmd = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\bat.exe"`
+- You can set `BAT_CMD` in `vbat.sh`. (Linux)
+   - `BAT_CMD="/opt/custom/bin/bat"` 
 
 Quick usage
 - Windows (CMD):
