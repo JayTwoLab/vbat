@@ -2,6 +2,8 @@
 
 # --- Check for bat command ---
 BAT_CMD="bat"
+# BAT_CMD="$HOME/.local/bin/bat"
+# BAT_CMD="/opt/custom/bin/bat"
 if ! command -v "$BAT_CMD" &> /dev/null; then
     # On Debian/Ubuntu, it may be installed as 'batcat' due to a package name conflict
     if command -v "batcat" &> /dev/null; then
